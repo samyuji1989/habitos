@@ -202,7 +202,7 @@ var T = {
     mo:['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],
     moS:['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],
     nth:function(i){return (i+1)+'ª'},
-    lead:function(a,b,d){return d===0?'Empatados! Continuem firmes juntos 🙌':(a+' está '+d+' ponto'+(d>1?'s':'')+' à frente de '+b+'. Bora!')},
+    lead:function(a,b,d){return d===0?'Empatados! Continuem firmes juntos 🙌':(a+' está '+fmtN(d)+' ponto'+(d>1?'s':'')+' à frente de '+b+'. Bora!')},
     leadPct:function(a,b,d){return d===0?'Empatados! Continuem firmes juntos 🙌':(a+' está '+d+'% à frente de '+b+'.')},
     hintCompare:'Em “%” a comparação é justa mesmo se cada um tiver um número diferente de hábitos.',
     tapAgain:'Toque de novo no botão marcado para desmarcar.'
@@ -228,7 +228,7 @@ var T = {
     mo:['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'],
     moS:['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'],
     nth:function(i){return (i+1)+'주'},
-    lead:function(a,b,d){return d===0?'동점! 함께 힘내요 🙌':(a+'님이 '+b+'님보다 '+d+'점 앞서고 있어요. 화이팅!')},
+    lead:function(a,b,d){return d===0?'동점! 함께 힘내요 🙌':(a+'님이 '+b+'님보다 '+fmtN(d)+'점 앞서고 있어요. 화이팅!')},
     leadPct:function(a,b,d){return d===0?'동점! 함께 힘내요 🙌':(a+'님이 '+b+'님보다 '+d+'% 앞서고 있어요.')},
     hintCompare:'“%”로 보면 습관 개수가 달라도 공평하게 비교할 수 있어요.',
     tapAgain:'선택된 버튼을 다시 누르면 취소돼요.'
@@ -259,11 +259,14 @@ function L(){var p=P(S.me);return T[(p&&p.idioma)||'pt']}
 function active(pid){var p=P(pid),a=[];if(!p)return a;for(var i=0;i<N;i++)if((p.habitos[i]||'').trim())a.push(i);return a}
 function num(pid,slot){return active(pid).indexOf(slot)+1}
 function rec(pid,d){return (S.recs[pid]&&S.recs[pid][d])||null}
-function dayPts(pid,d,f){var r=rec(pid,d);if(!r)return 0;var s=0;if(f!=='all'){return r[f]===1?1:0}var a=active(pid);for(var i=0;i<a.length;i++)if(r[a[i]]===1)s++;return s}
-function dayMax(pid,f){return f==='all'?active(pid).length:1}
-function sumRange(pid,start,n,f){var s=0,m=0,t=today();for(var i=0;i<n;i++){var d=addD(start,i);if(d>t)break;s+=dayPts(pid,iso(d),f);m+=dayMax(pid,f)}return {s:s,m:m,pc:m?Math.round(100*s/m):0}}
-function cumul(pid,start,n,f,asPct){var out=[],s=0,m=0,t=today();for(var i=0;i<n;i++){var d=addD(start,i);if(d>t){out.push(null);continue}s+=dayPts(pid,iso(d),f);m+=dayMax(pid,f);out.push(asPct?(m?Math.round(100*s/m):0):s)}return out}
-function streak(pid){var a=active(pid).length;if(!a)return 0;var d=today(),c=0;if(dayPts(pid,iso(d),'all')/a<0.7)d=addD(d,-1);while(dayPts(pid,iso(d),'all')/a>=0.7&&c<3650){c++;d=addD(d,-1)}return c}
+function dayPts(pid,d,f){var r=rec(pid,d);if(!r)return 0;var s=0;if(f!=='all'){return r[f]===1?1:0}var a=active(pid);if(!a.length)return 0;for(var i=0;i<a.length;i++)if(r[a[i]]===1)s++;return s*MAXDIA/a.length}
+var MAXDIA=10;function r1(v){return Math.round(v*10)/10}
+function fmtN(v){v=r1(v);var t=String(v);return (typeof L==='function'&&L()===T.pt)?t.replace('.',','):t}
+function doneCount(pid,d){var r=rec(pid,d);if(!r)return 0;return active(pid).filter(function(i){return r[i]===1}).length}
+function dayMax(pid,f){return f==='all'?(active(pid).length?MAXDIA:0):1}
+function sumRange(pid,start,n,f){var s=0,m=0,t=today();for(var i=0;i<n;i++){var d=addD(start,i);if(d>t)break;s+=dayPts(pid,iso(d),f);m+=dayMax(pid,f)}return {s:r1(s),m:r1(m),pc:m?Math.round(100*s/m):0}}
+function cumul(pid,start,n,f,asPct){var out=[],s=0,m=0,t=today();for(var i=0;i<n;i++){var d=addD(start,i);if(d>t){out.push(null);continue}s+=dayPts(pid,iso(d),f);m+=dayMax(pid,f);out.push(asPct?(m?Math.round(100*s/m):0):r1(s))}return out}
+function streak(pid){var a=active(pid).length;if(!a)return 0;var d=today(),c=0;if(dayPts(pid,iso(d),'all')/MAXDIA<0.7)d=addD(d,-1);while(dayPts(pid,iso(d),'all')/MAXDIA>=0.7&&c<3650){c++;d=addD(d,-1)}return c}
 function heat(v){ // 0..1 -> cor
   if(v==null)return 'var(--empty)';
   var a=[[0,'#F4D9D7'],[.35,'#F6E3B4'],[.7,'#BFE3CB'],[1,'#2E9E6A']];
@@ -344,7 +347,7 @@ function lineChart(o){
   function x(i){return pl+(n<=1?iw/2:iw*i/(n-1))}
   function y(v){return pt+ih-ih*v/max}
   var g='';
-  for(var t=0;t<=max;t+=step){g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="#EAE4D9" stroke-width="1"/>'+'<text class="axis" x="'+(pl-6)+'" y="'+(y(t)+4)+'" text-anchor="end">'+t+(o.suffix||'')+'</text>'}
+  for(var t=0;t<=max;t+=step){g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="#EAE4D9" stroke-width="1"/>'+'<text class="axis" x="'+(pl-6)+'" y="'+(y(t)+4)+'" text-anchor="end">'+fmtN(t)+(o.suffix||'')+'</text>'}
   var every=n>14?Math.ceil(n/8):1;
   o.labels.forEach(function(l,i){if(i%every===0||i===n-1)g+='<text class="axis" x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(l)+'</text>'});
   var placed=[];
@@ -359,7 +362,7 @@ function lineChart(o){
       g+='<circle cx="'+x(last)+'" cy="'+y(s.v[last])+'" r="5.5" fill="'+s.color+'"/>';
       var lx=x(last),anchor=lx>W-50?'end':'middle';
       var ly=y(s.v[last])-10;placed.forEach(function(q){if(Math.abs(q-ly)<14)ly=y(s.v[last])+20});placed.push(ly);
-      g+='<text x="'+lx+'" y="'+ly+'" text-anchor="'+anchor+'" font-size="12" font-weight="900" fill="'+s.color+'">'+s.v[last]+(o.suffix||'')+'</text>';
+      g+='<text x="'+lx+'" y="'+ly+'" text-anchor="'+anchor+'" font-size="12" font-weight="900" fill="'+s.color+'">'+fmtN(s.v[last])+(o.suffix||'')+'</text>';
     }
   });
   return '<svg viewBox="0 0 '+W+' '+H+'">'+g+'</svg>';
@@ -392,7 +395,7 @@ function filterChips(pid){
   active(pid).forEach(function(i){var on=S.filter===i;h+='<button class="chip '+(on?'on':'')+'" style="'+(on?'background:'+c:'')+'" onclick="S.filter='+i+';render()">'+num(pid,i)+'. '+esc(me.habitos[i])+'</button>'});
   return h+'</div>';
 }
-function deltaHtml(a,b,label){var d=a-b;var cls=d>0?'up':(d<0?'down':'');return '<span class="delta '+cls+'">'+(d>0?'+':'')+d+'</span> <span style="font-weight:700;color:var(--muted);font-size:11px">'+label+'</span>'}
+function deltaHtml(a,b,label){var d=r1(a-b);var cls=d>0?'up':(d<0?'down':'');return '<span class="delta '+cls+'">'+(d>0?'+':'')+fmtN(d)+'</span> <span style="font-weight:700;color:var(--muted);font-size:11px">'+label+'</span>'}
 function fmtRange(a,b){var t=L();if(t===T.ko)return (a.getMonth()+1)+'/'+a.getDate()+'–'+(b.getMonth()+1)+'/'+b.getDate();return a.getDate()+' '+t.moS[a.getMonth()]+' – '+b.getDate()+' '+t.moS[b.getMonth()]}
 function monthLabel(m){var t=L();return t===T.ko?m.getFullYear()+'년 '+t.mo[m.getMonth()]:t.mo[m.getMonth()]+' '+m.getFullYear()}
 function weekNav(){
@@ -420,8 +423,8 @@ function pageToday(){
     h+='<div class="card empty"><div style="font-size:40px">🌱</div><p>'+t.noHabits+'</p><button class="primary" style="background:'+esc(me.cor)+'" onclick="openEdit()">'+t.defineHabits+'</button></div>';
     return h;
   }
-  var pts=dayPts(S.me,d,'all'),st=streak(S.me);
-  h+='<div class="card daysum">'+ring(pts/a.length,me.cor)+'<div class="txt"><b>'+pts+'</b> <span style="color:var(--muted);font-weight:800">'+t.of+' '+a.length+'</span><div>'+t.habitsDone+'</div>'+(st>0?'<span class="streak">🔥 '+st+' '+t.streak+'</span>':'')+'</div></div>';
+  var pts=doneCount(S.me,d),dp=dayPts(S.me,d,'all'),st=streak(S.me);
+  h+='<div class="card daysum">'+ring(pts/a.length,me.cor)+'<div class="txt"><b>'+pts+'</b> <span style="color:var(--muted);font-weight:800">'+t.of+' '+a.length+'</span><div>'+t.habitsDone+' · <b style="font-size:13px;color:var(--ink)">'+fmtN(dp)+'/10</b> '+t.points+'</div>'+(st>0?'<span class="streak">🔥 '+st+' '+t.streak+'</span>':'')+'</div></div>';
   h+='<div class="card" style="padding:6px 14px">';
   a.forEach(function(i){var v=r[i];
     h+='<div class="habit '+(v===1?'done':'')+'"><div class="num">'+num(S.me,i)+'</div><div class="hname">'+esc(me.habitos[i])+'</div><div class="btns">'+
@@ -444,7 +447,7 @@ function pageWeek(){
   if(!a.length)return h+'<div class="card empty">'+t.noHabits+'</div>';
   h+=filterChips(S.me);
   var cur=sumRange(S.me,wk,7,f),prev=sumRange(S.me,addD(wk,-7),7,f);
-  h+='<div class="kpis"><div class="kpi"><div class="v" style="color:'+esc(me.cor)+'">'+cur.s+'</div><div class="l">'+t.points+'</div></div><div class="kpi"><div class="v">'+cur.pc+'%</div><div class="l">'+t.rate+'</div></div><div class="kpi"><div class="v" style="font-size:18px">'+deltaHtml(cur.s,prev.s,'')+'</div><div class="l">'+t.vsPrevW+'</div></div></div>';
+  h+='<div class="kpis"><div class="kpi"><div class="v" style="color:'+esc(me.cor)+'">'+fmtN(cur.s)+'</div><div class="l">'+t.points+'</div></div><div class="kpi"><div class="v">'+cur.pc+'%</div><div class="l">'+t.rate+'</div></div><div class="kpi"><div class="v" style="font-size:18px">'+deltaHtml(cur.s,prev.s,'')+'</div><div class="l">'+t.vsPrevW+'</div></div></div>';
   var tt=today(),acc=0,i;
   var full=[];for(i=0;i<7;i++){acc+=dayMax(S.me,f);full.push(acc)}
   h+='<div class="card"><div class="eyebrow" style="margin-bottom:8px">'+t.thisWeek+' · '+t.points+'</div>'+
@@ -468,7 +471,7 @@ function pageMonth(){
   if(!a.length)return h+'<div class="card empty">'+t.noHabits+'</div>';
   h+=filterChips(S.me);
   var pm=new Date(m.getFullYear(),m.getMonth()-1,1),cur=sumRange(S.me,m,n,f),prev=sumRange(S.me,pm,daysInMonth(pm),f);
-  h+='<div class="kpis"><div class="kpi"><div class="v" style="color:'+esc(me.cor)+'">'+cur.s+'</div><div class="l">'+t.points+'</div></div><div class="kpi"><div class="v">'+cur.pc+'%</div><div class="l">'+t.rate+'</div></div><div class="kpi"><div class="v" style="font-size:18px">'+deltaHtml(cur.pc,prev.pc,'%')+'</div><div class="l">'+t.vsPrevM+'</div></div></div>';
+  h+='<div class="kpis"><div class="kpi"><div class="v" style="color:'+esc(me.cor)+'">'+fmtN(cur.s)+'</div><div class="l">'+t.points+'</div></div><div class="kpi"><div class="v">'+cur.pc+'%</div><div class="l">'+t.rate+'</div></div><div class="kpi"><div class="v" style="font-size:18px">'+deltaHtml(cur.pc,prev.pc,'%')+'</div><div class="l">'+t.vsPrevM+'</div></div></div>';
   var labels=[];for(var i=1;i<=n;i++)labels.push(i);
   var prevC=cumul(S.me,pm,daysInMonth(pm),f).slice(0,n);
   h+='<div class="card"><div class="eyebrow" style="margin-bottom:8px">'+t.thisMonth+' · '+t.points+'</div>'+
@@ -511,9 +514,9 @@ function compare(isMonth){
   if(!isMonth)h+=weekNav();
   h+='<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div class="seg"><button class="'+(!pct?'on':'')+'" onclick="S.cmode=\'pts\';render()">'+t.pts+'</button><button class="'+(pct?'on':'')+'" onclick="S.cmode=\'pct\';render()">%</button></div></div>';
   var ppl=S.people.slice(0,2),res=ppl.map(function(p){return {p:p,r:sumRange(p.id,start,n,'all')}});
-  h+='<div class="vs">';res.forEach(function(x){h+='<div class="card" style="border-top:5px solid '+esc(x.p.cor)+'"><div class="n" style="color:'+esc(x.p.cor)+'">'+esc(x.p.nome)+'</div><div class="v">'+(pct?x.r.pc+'%':x.r.s)+'</div><div class="s">'+(pct?x.r.s+' / '+x.r.m+' '+t.points:x.r.pc+'% · '+t.of+' '+x.r.m)+'</div></div>'});h+='</div>';
+  h+='<div class="vs">';res.forEach(function(x){h+='<div class="card" style="border-top:5px solid '+esc(x.p.cor)+'"><div class="n" style="color:'+esc(x.p.cor)+'">'+esc(x.p.nome)+'</div><div class="v">'+(pct?x.r.pc+'%':fmtN(x.r.s))+'</div><div class="s">'+(pct?fmtN(x.r.s)+' / '+fmtN(x.r.m)+' '+t.points:x.r.pc+'% · '+t.of+' '+fmtN(x.r.m))+'</div></div>'});h+='</div>';
   if(res.length===2){
-    var A=res[0],B=res[1],va=pct?A.r.pc:A.r.s,vb=pct?B.r.pc:B.r.s,lead=va>=vb?A:B,trail=lead===A?B:A,d=Math.abs(va-vb);
+    var A=res[0],B=res[1],va=pct?A.r.pc:A.r.s,vb=pct?B.r.pc:B.r.s,lead=va>=vb?A:B,trail=lead===A?B:A,d=r1(Math.abs(va-vb));
     if(A.r.m||B.r.m)h+='<div class="msg">'+(pct?t.leadPct(esc(lead.p.nome),esc(trail.p.nome),d):t.lead(esc(lead.p.nome),esc(trail.p.nome),d))+'</div>';
   }
   var labels=[];if(isMonth)for(var i=1;i<=n;i++)labels.push(i);else labels=t.days;
