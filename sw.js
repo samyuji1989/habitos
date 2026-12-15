@@ -1,5 +1,5 @@
 // Hábitos em Família — service worker: abre na hora (cache) e atualiza em segundo plano.
-const VERSAO = 'habitos-v3';
+const VERSAO = 'habitos-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

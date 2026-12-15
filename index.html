@@ -643,7 +643,7 @@ function render(){
   var t=L();document.body.classList.toggle('ko',t===T.ko);
   var desk=isDesk();document.body.classList.toggle('desk',desk);
   var pages=[pageToday,pageWeek,pageMonth,function(){return compare(false)},function(){return compare(true)}];
-  document.getElementById('app').innerHTML=desk?renderDesk():pages[S.page]()+(window.innerWidth>=1100?'<button class="dfloat" onclick="setView(\'auto\')">'+t.desk+'</button>':'');
+  document.getElementById('app').innerHTML=desk?renderDesk():pages[S.page]()+(window.innerWidth>=1000?'<button class="dfloat" onclick="setView(\'auto\')">'+t.desk+'</button>':'');
   var tb='';t.tabs.forEach(function(lbl,i){tb+='<button class="tab '+(S.page===i?'on':'')+'" onclick="go('+i+')"><span class="ic">'+(i+1)+'</span>'+lbl+'</button>'});
   document.getElementById('tabs').innerHTML=tb;syncUI();bindSort();
 }
@@ -660,7 +660,7 @@ Object.assign(T.ko,{dToday:'오늘',dRecords:'기록과 평균',dStats:'습관�
 
 function viewPref(){return store('hab_view')||'auto'}
 function setView(v){store('hab_view',v);render();window.scrollTo(0,0)}
-function isDesk(){return window.innerWidth>=1100&&viewPref()!=='mobile'}
+function isDesk(){return window.innerWidth>=1000&&viewPref()!=='mobile'}
 function firstDay(pid){var ks=Object.keys(S.recs[pid]||{}).sort();return ks.length?parse(ks[0]):today()}
 function habitStreaks(pid,slot){
   var t=today(),cur=0,best=0,run=0,d=t,r;
